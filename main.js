@@ -19,7 +19,7 @@ const app = express();
 const server = http.createServer(app);
 const io = new Server(server);
 const PORT = 5000;
-const VERSION = 'v12';
+const VERSION = '4.8';
 
 app.use(express.json({ limit: '10mb' }));
 app.use(express.static(path.join(__dirname, 'public')));
@@ -37,6 +37,8 @@ const sessionThreads = new Map(); // sessionId -> Set of threadIDs
 // AI usage limit: userID -> { count, date }
 const aiUsage = new Map();
 const AI_DAILY_LIMIT = 10;
+const AI_COOLDOWN_MS = 8000;
+const aiLastRequest = new Map();
 
 function checkAiLimit(uid) {
   const today = new Date().toDateString();
@@ -99,18 +101,7 @@ function getEventList() {
 }
 
 app.post('/api/add-command', (req, res) => {
-  const { code } = req.body;
-  if (!code) return res.status(400).json({ error: 'No code provided.' });
-  try {
-    const result = saveAndLoadCommand(code);
-    commands = loadCommands();
-    syncLiveMaps();
-    io.emit('commands-updated', { commands: getCommandList() });
-    log('success', `Dynamic command added & auto-synced: ${result.name}`);
-    res.json({ success: true, name: result.name, category: result.category });
-  } catch (e) {
-    res.status(400).json({ error: e.message });
-  }
+  return res.status(410).json({ error: 'Custom commands are disabled. NORA AI 4.8 is the only active command.' });
 });
 
 app.post('/api/add-event', (req, res) => {
@@ -212,11 +203,11 @@ function startBotSession(sessionId, parsedAppState, prefix, adminUID, selectedCo
     botApis.set(sessionId, api);
 
     if (!isRestart) {
-      addSession(sessionId, { botName: 'NORA AI V12', prefix, adminUID, uid: botUID, selectedCommands, selectedEvents });
+      addSession(sessionId, { botName: 'NORA AI 4.8', prefix, adminUID, uid: botUID, selectedCommands, selectedEvents });
     } else {
       updateSession(sessionId, { status: 'active', uid: botUID });
     }
-    io.emit('bot-started', { sessionId, botName: 'NORA AI V12', prefix, adminUID, uid: botUID, isRestart });
+    io.emit('bot-started', { sessionId, botName: 'NORA AI 4.8', prefix, adminUID, uid: botUID, isRestart });
     log('success', `Bot ${isRestart ? 'restarted' : 'online'} [${sessionId}]`);
 
     api.listenMqtt((err, event) => {
@@ -235,6 +226,18 @@ function startBotSession(sessionId, parsedAppState, prefix, adminUID, selectedCo
           if (cmd) {
             // AI limit check in FB chat too
             if (cmdName === 'ai' || cmdName === 'ask' || cmdName === 'nora' || cmdName === 'gpt') {
+              const aiUser = String(event.senderID || 'unknown');
+              const aiNow = Date.now();
+              const aiLast = aiLastRequest.get(aiUser) || 0;
+              if (aiNow - aiLast < AI_COOLDOWN_MS) {
+                const wait = Math.ceil((AI_COOLDOWN_MS - (aiNow - aiLast)) / 1000);
+                api.sendMessage(`Please wait ${wait}s before sending another AI request.`, event.threadID, event.messageID);
+                return;
+              }
+              aiLastRequest.set(aiUser, aiNow);
+              if (aiLastRequest.size > 5000) {
+                for (const [key, time] of aiLastRequest) if (aiNow - time > 3600000) aiLastRequest.delete(key);
+              }
               if (!checkAiLimit(event.senderID)) {
                 api.sendMessage(`❌ 𝗔𝗜 𝗟𝗶𝗺𝗶𝘁 𝗥𝗲𝗮𝗰𝗵𝗲𝗱!\n━━━━━━━━━━━━━━━━━━━\n📊 Daily limit: ${AI_DAILY_LIMIT} requests/day\n🕐 Resets at midnight (PHT)\n✨ 𝗡𝗢𝗥𝗔 𝗔𝗜 𝗩𝟭𝟮`, event.threadID, event.messageID);
                 return;
@@ -312,5 +315,5 @@ server.on('error', (e) => {
 });
 
 server.listen(PORT, '0.0.0.0', () => {
-  log('success', `NORA AI V12 Dashboard → http://0.0.0.0:${PORT}`);
+  log('success', `NORA AI 4.8 Dashboard → http://0.0.0.0:${PORT}`);
 });
