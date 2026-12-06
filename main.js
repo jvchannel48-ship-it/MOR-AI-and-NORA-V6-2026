@@ -5,8 +5,13 @@ const path = require('path');
 const fs = require('fs');
 
 let login;
-try { login = require('stfca'); } catch(e) {
-  try { login = require('fca-unofficial'); } catch(e2) { login = null; }
+try {
+  // Use the stable FCA client directly. ST-FCA performs runtime self-updates
+  // and restarts the process, which can repeatedly interrupt Render requests.
+  login = require('fca-unofficial');
+} catch (e) {
+  login = null;
+  console.error('[ERROR] Failed to load fca-unofficial:', e.message);
 }
 
 const {
