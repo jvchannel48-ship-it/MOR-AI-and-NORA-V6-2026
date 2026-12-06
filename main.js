@@ -121,10 +121,10 @@ app.post('/api/add-event', (req, res) => {
 
 app.post('/api/simple-ai', (req, res) => {
   const { message, prefix, uid } = req.body;
-  const p = prefix || '/';
+  const p = ''; 
   if (!message) return res.json({ reply: 'Please type a message.' });
   const body = message.trim();
-  if (!body.startsWith(p)) return res.json({ reply: `🤖 Commands start with "${p}". Try ${p}help` });
+  if (p && !body.startsWith(p)) return res.json({ reply: 'Use: ai your question (no prefix).' });
   const args = body.slice(p.length).trim().split(/\s+/);
   const cmdName = args.shift().toLowerCase();
   // AI limit check for 'ai' command
@@ -203,11 +203,11 @@ function startBotSession(sessionId, parsedAppState, prefix, adminUID, selectedCo
     botApis.set(sessionId, api);
 
     if (!isRestart) {
-      addSession(sessionId, { botName: 'NORA AI 4.8', prefix, adminUID, uid: botUID, selectedCommands, selectedEvents });
+      addSession(sessionId, { botName: 'NORA V5', prefix: '', adminUID, uid: botUID, selectedCommands, selectedEvents });
     } else {
       updateSession(sessionId, { status: 'active', uid: botUID });
     }
-    io.emit('bot-started', { sessionId, botName: 'NORA AI 4.8', prefix, adminUID, uid: botUID, isRestart });
+    io.emit('bot-started', { sessionId, botName: 'NORA V5', prefix: '', adminUID, uid: botUID, isRestart });
     log('success', `Bot ${isRestart ? 'restarted' : 'online'} [${sessionId}]`);
 
     api.listenMqtt((err, event) => {
@@ -219,7 +219,7 @@ function startBotSession(sessionId, parsedAppState, prefix, adminUID, selectedCo
 
       if (event.type === 'message' || event.type === 'message_reply') {
         const body = event.body || '';
-        if (body.startsWith(prefix)) {
+        if (!prefix || body.startsWith(prefix)) {
           const args = body.slice(prefix.length).trim().split(/\s+/);
           const cmdName = args.shift().toLowerCase();
           const cmd = liveCommands.get(cmdName);
@@ -265,9 +265,10 @@ function startBotSession(sessionId, parsedAppState, prefix, adminUID, selectedCo
 
 app.post('/api/start-bot', async (req, res) => {
   if (!login) return res.status(500).json({ error: 'Facebook login library not available.' });
-  const { appState, prefix, adminUID, selectedCommands, selectedEvents } = req.body;
+  const { appState, adminUID, selectedCommands, selectedEvents } = req.body;
+  const prefix = '';
   if (!appState) return res.status(400).json({ error: 'AppState is required.' });
-  if (!prefix) return res.status(400).json({ error: 'Prefix is required.' });
+  
   if (!adminUID) return res.status(400).json({ error: 'Admin UID is required.' });
   let parsedAppState;
   try { parsedAppState = parseAppState(appState); } catch (e) { return res.status(400).json({ error: e.message }); }
