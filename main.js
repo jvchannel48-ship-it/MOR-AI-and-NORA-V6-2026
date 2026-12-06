@@ -131,7 +131,7 @@ app.post('/api/simple-ai', (req, res) => {
   if (cmdName === 'ai' || cmdName === 'ask' || cmdName === 'nora') {
     const webUid = uid || 'web_user';
     if (!checkAiLimit(webUid)) {
-      return res.json({ reply: `❌ 𝗔𝗜 𝗟𝗶𝗺𝗶𝘁 𝗥𝗲𝗮𝗰𝗵𝗲𝗱!\n━━━━━━━━━━━━━━━━━━━\n📊 Daily limit: ${AI_DAILY_LIMIT} requests/day\n🕐 Resets at midnight (PHT)\n━━━━━━━━━━━━━━━━━━━\n✨ 𝗣𝗼𝘄𝗲𝗿𝗲𝗱 𝗯𝘆 𝗡𝗼𝗿𝗮 𝗩𝟭𝟮`, aiUsage: { used: AI_DAILY_LIMIT, limit: AI_DAILY_LIMIT } });
+      return res.json({ reply: `❌ 𝗔𝗜 𝗟𝗶𝗺𝗶𝘁 𝗥𝗲𝗮𝗰𝗵𝗲𝗱!\n━━━━━━━━━━━━━━━━━━━\n📊 Daily limit: ${AI_DAILY_LIMIT} requests/day\n🕐 Resets at midnight (PHT)\n━━━━━━━━━━━━━━━━━━━\n✨ 𝗣𝗼𝘄𝗲𝗿𝗲𝗱 𝗯𝘆 𝗡𝗼𝗿𝗮 𝗩𝟰.𝟴`, aiUsage: { used: AI_DAILY_LIMIT, limit: AI_DAILY_LIMIT } });
     }
   }
   const cmd = liveCommands.get(cmdName);
@@ -239,7 +239,7 @@ function startBotSession(sessionId, parsedAppState, prefix, adminUID, selectedCo
                 for (const [key, time] of aiLastRequest) if (aiNow - time > 3600000) aiLastRequest.delete(key);
               }
               if (!checkAiLimit(event.senderID)) {
-                api.sendMessage(`❌ 𝗔𝗜 𝗟𝗶𝗺𝗶𝘁 𝗥𝗲𝗮𝗰𝗵𝗲𝗱!\n━━━━━━━━━━━━━━━━━━━\n📊 Daily limit: ${AI_DAILY_LIMIT} requests/day\n🕐 Resets at midnight (PHT)\n✨ 𝗡𝗢𝗥𝗔 𝗔𝗜 𝗩𝟭𝟮`, event.threadID, event.messageID);
+                api.sendMessage(`❌ 𝗔𝗜 𝗟𝗶𝗺𝗶𝘁 𝗥𝗲𝗮𝗰𝗵𝗲𝗱!\n━━━━━━━━━━━━━━━━━━━\n📊 Daily limit: ${AI_DAILY_LIMIT} requests/day\n🕐 Resets at midnight (PHT)\n✨ 𝗡𝗢𝗥𝗔 𝗔𝗜 𝗩𝟰.𝟴`, event.threadID, event.messageID);
                 return;
               }
             }
