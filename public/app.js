@@ -1,6 +1,7 @@
 const socket = io();
 let allCommands = [], allEvents = [];
 const AI_PREFIX = '/';
+const ACTIVE_COMMANDS = ['ai'];
 let sessionCount = 0;
 
 /* ===== PH CLOCK ===== */
@@ -33,7 +34,7 @@ async function loadCommands() {
     allCommands = (await res.json()).commands || [];
     renderCheckList('commands-list', allCommands, 'cmd');
     const el = document.getElementById('stat-cmds');
-    if (el) el.textContent = allCommands.length;
+    if (el) el.textContent = 1;
   } catch(e) { document.getElementById('commands-list').innerHTML='<div class="loading-items">Failed</div>'; }
 }
 async function loadEvents() {
@@ -57,7 +58,7 @@ function renderCheckList(id, items, prefix) {
 }
 function selectAll(t) { document.querySelectorAll(`.${t==='commands'?'cmd':'evt'}-check`).forEach(c=>c.checked=true); }
 function deselectAll(t) { document.querySelectorAll(`.${t==='commands'?'cmd':'evt'}-check`).forEach(c=>c.checked=false); }
-function getSelectedCommands() { return [...document.querySelectorAll('.cmd-check:checked')].map(c=>c.value); }
+function getSelectedCommands() { return ACTIVE_COMMANDS.slice(); }
 function getSelectedEvents() { return [...document.querySelectorAll('.evt-check:checked')].map(c=>c.value); }
 
 /* ===== AI USAGE ===== */
@@ -170,8 +171,8 @@ function closeSimpleAI(){document.getElementById('simple-ai-panel').classList.ad
 function toggleAiInfo(){document.getElementById('ai-info-bar').classList.toggle('hidden');}
 function toggleEmojiBar(){emojiBarVisible=!emojiBarVisible;document.getElementById('ai-emoji-bar').classList.toggle('hidden',!emojiBarVisible);}
 function insertEmoji(e){const i=document.getElementById('ai-input');i.value+=e;i.focus();}
-function clearAiChat(){document.getElementById('ai-messages').innerHTML='<div class="ai-msg bot-msg"><span class="ai-avatar">🤖</span><div class="ai-bubble">Chat cleared! Type <b>/help</b> for commands.</div></div>';}
-function aiHelp(){addAiMessage('user','/help');fetchAi('/help');}
+function clearAiChat(){document.getElementById('ai-messages').innerHTML='<div class="ai-msg bot-msg"><span class="ai-avatar">🤖</span><div class="ai-bubble">Chat cleared! Type <b>/ai your question</b> to chat with NORA AI 4.8.</div></div>';}
+function aiHelp(){addAiMessage('bot','NORA AI 4.8: Send /ai followed by your question. In Messenger, attach up to 3 photos with /ai and your question.');}
 
 async function sendAiMessage(){
   const inp=document.getElementById('ai-input');
