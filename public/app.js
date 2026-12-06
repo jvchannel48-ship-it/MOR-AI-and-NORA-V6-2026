@@ -1,6 +1,6 @@
 const socket = io();
 let allCommands = [], allEvents = [];
-const AI_PREFIX = '/';
+const AI_PREFIX = '';
 const ACTIVE_COMMANDS = ['ai'];
 let sessionCount = 0;
 
@@ -84,7 +84,7 @@ setInterval(refreshAiUsage, 30000);
 /* ===== VERIFY / LAUNCH ===== */
 function openVerify() {
   if (!document.getElementById('appstate-input').value.trim()) return showToast('Please enter AppState/FBSTATE!','error');
-  if (!document.getElementById('prefix-input').value.trim()) return showToast('Please enter a prefix!','error');
+  
   if (!document.getElementById('admin-uid-input').value.trim()) return showToast('Please enter Admin UID!','error');
   if (sessionCount >= 10) return showToast('❌ Max 10 active bot accounts!','error');
   document.getElementById('verify-modal').classList.remove('hidden');
@@ -97,7 +97,7 @@ function verify(type) {
 }
 async function startBot() {
   const appState = document.getElementById('appstate-input').value.trim();
-  const prefix = document.getElementById('prefix-input').value.trim();
+  const prefix = '';
   const adminUID = document.getElementById('admin-uid-input').value.trim();
   const btn = document.getElementById('submit-btn');
   btn.disabled=true; btn.innerHTML='<span>⏳ STARTING...</span>';
@@ -145,7 +145,7 @@ function renderSessions(sessions) {
         <div class="session-badge ${s.status==='restarting'?'restarting':''}">${s.status==='restarting'?'⟳ RESTARTING':'● ACTIVE'}</div>
       </div>
       <div class="session-info">
-        Prefix: <span>${s.prefix}</span><br/>
+        Bot nickname: <span>NORA V5</span><br/>Prefix: <span>None (No Prefix)</span><br/>
         Admin UID: <span>${s.adminUID}</span><br/>
         Messages: <span>${s.messageCount||0}</span><br/>
         Uptime: <span>${s.uptime||'0h 0m 0s'}</span>
@@ -171,8 +171,8 @@ function closeSimpleAI(){document.getElementById('simple-ai-panel').classList.ad
 function toggleAiInfo(){document.getElementById('ai-info-bar').classList.toggle('hidden');}
 function toggleEmojiBar(){emojiBarVisible=!emojiBarVisible;document.getElementById('ai-emoji-bar').classList.toggle('hidden',!emojiBarVisible);}
 function insertEmoji(e){const i=document.getElementById('ai-input');i.value+=e;i.focus();}
-function clearAiChat(){document.getElementById('ai-messages').innerHTML='<div class="ai-msg bot-msg"><span class="ai-avatar">🤖</span><div class="ai-bubble">Chat cleared! Type <b>/ai your question</b> to chat with NORA AI 4.8.</div></div>';}
-function aiHelp(){addAiMessage('bot','NORA AI 4.8: Send /ai followed by your question. In Messenger, attach up to 3 photos with /ai and your question.');}
+function clearAiChat(){document.getElementById('ai-messages').innerHTML='<div class="ai-msg bot-msg"><span class="ai-avatar">🤖</span><div class="ai-bubble">Chat cleared! Type <b>ai your question</b> to chat with NORA AI 4.8.</div></div>';}
+function aiHelp(){addAiMessage('bot','NORA AI 4.8: Send ai followed by your question. In Messenger, attach up to 3 photos with ai and your question.');}
 
 async function sendAiMessage(){
   const inp=document.getElementById('ai-input');
