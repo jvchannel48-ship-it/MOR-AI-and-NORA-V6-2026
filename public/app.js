@@ -141,7 +141,7 @@ function renderSessions(sessions) {
   c.innerHTML = sessions.map(s=>`
     <div class="session-card" id="session-${s.id}">
       <div class="session-header">
-        <div class="session-name">🤖 ${s.botName||'NORA AI V12'}</div>
+        <div class="session-name">🤖 ${s.botName||'NORA AI 4.8'}</div>
         <div class="session-badge ${s.status==='restarting'?'restarting':''}">${s.status==='restarting'?'⟳ RESTARTING':'● ACTIVE'}</div>
       </div>
       <div class="session-info">
