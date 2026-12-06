@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>NORA AI V12 | FBBOT Dashboard</title>
+  <title>NORA AI 4.8 | FBBOT Dashboard</title>
   <link rel="stylesheet" href="style.css"/>
   <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@400;500;600;700&display=swap" rel="stylesheet"/>
 </head>
@@ -29,7 +29,7 @@
   </div>
 
   <div class="header-center">
-    <div class="version-badge">v12 &nbsp;|&nbsp; Powered by Base44 &amp; Nora V12</div>
+    <div class="version-badge">v4.8 &nbsp;|&nbsp; NORA AI</div>
     <a href="https://www.facebook.com/manuelsonyasis.3752" target="_blank" class="fb-link" title="Follow on Facebook">
       <div class="fb-logo">
         <svg viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg" width="30" height="30">
@@ -104,7 +104,7 @@
 
     <div class="hero-info">
       <h1 class="hero-title">🤖 <span class="nora">NORA</span> <span class="ai">AI</span> <span class="v10">V12</span></h1>
-      <p class="hero-sub">The most powerful Facebook Bot Dashboard</p>
+      <p class="hero-sub">AI assistant with image understanding</p>
 
       <!-- PH CLOCK CARD -->
       <div class="ph-clock-card">
@@ -187,13 +187,9 @@
         </div>
       </div>
       <div class="form-row">
-        <div class="form-group half">
-          <label>⚙️ Select Commands</label>
-          <div class="select-toolbar">
-            <button class="btn-small" onclick="selectAll('commands')">Select All</button>
-            <button class="btn-small danger" onclick="deselectAll('commands')">Clear</button>
-          </div>
-          <div id="commands-list" class="check-list"><div class="loading-items">Loading...</div></div>
+          <div class="form-group half">
+          <label>🤖 AI MODULE</label>
+          <div id="commands-list" class="check-list"><div class="check-item"><div class="check-item-label"><div class="check-item-name">NORA AI 4.8</div><div class="check-item-desc">Only active command · text and image understanding</div></div></div></div>
         </div>
         <div class="form-group half">
           <label>📡 Select Events</label>
@@ -236,7 +232,7 @@
     <div id="ai-messages" class="ai-messages">
       <div class="ai-msg bot-msg">
         <span class="ai-avatar">🤖</span>
-        <div class="ai-bubble">Hello! I'm <b>NORA AI V12</b> powered by DeepSeek!<br/>Prefix: <b>/</b> &nbsp;|&nbsp; Type <b>/help</b> for all commands!<br/>Daily AI limit: <b>10 uses</b> per account.</div>
+        <div class="ai-bubble">Hello! I'm <b>NORA AI 4.8</b> powered by DeepSeek!<br/>Prefix: <b>/</b> &nbsp;|&nbsp; Type <b>/help</b> for all commands!<br/>Daily AI limit: <b>10 uses</b> per account.</div>
       </div>
     </div>
     <div class="ai-emoji-bar hidden" id="ai-emoji-bar">
@@ -272,20 +268,10 @@
       <div class="modal-icon">⚙️</div>
       <h2>Admin Features — NORA V12</h2>
       <div class="features-tabs">
-        <button class="ftab active" onclick="switchFTab('cmd-tab',this)">➕ Add Command</button>
+        
         <button class="ftab" onclick="switchFTab('evt-tab',this)">📡 Add Event</button>
       </div>
-      <div id="cmd-tab" class="ftab-content">
-        <label class="flabel">Paste GoatBot / AutoBot Command Code:</label>
-        <textarea id="cmd-code-input" class="code-textarea" placeholder="module.exports = {&#10;  config: { name: 'kick', ... },&#10;  onStart: async ({ api, event }) => { ... }&#10;};"></textarea>
-        <div class="feature-note">✅ GoatBot (onStart) &amp; standard (run) format. Auto-syncs ALL running bots.</div>
-        <div class="feature-btns">
-          <button class="btn-submit small" onclick="submitCommand()">✅ Confirm &amp; Add</button>
-          <button class="btn-small danger" onclick="document.getElementById('cmd-code-input').value=''">🗑 Clear</button>
-        </div>
-        <div id="cmd-result" class="feature-result hidden"></div>
-      </div>
-      <div id="evt-tab" class="ftab-content hidden">
+      <div id="evt-tab" class="ftab-content">
         <label class="flabel">Paste GoatBot / AutoBot Event Code:</label>
         <textarea id="evt-code-input" class="code-textarea" placeholder="module.exports = {&#10;  config: { name: 'leave', ... },&#10;  onStart: async ({ api, event }) => { ... }&#10;};"></textarea>
         <div class="feature-note">✅ GoatBot (onStart) &amp; standard (run) format. Auto-syncs ALL running bots.</div>
