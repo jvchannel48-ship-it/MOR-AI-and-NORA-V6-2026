@@ -141,7 +141,7 @@ function renderSessions(sessions) {
   c.innerHTML = sessions.map(s=>`
     <div class="session-card" id="session-${s.id}">
       <div class="session-header">
-        <div class="session-name">🤖 ${s.botName||'NORA AI 4.8'}</div>
+        <div class="session-name">🤖 ${s.botName||'NORA V5'}</div>
         <div class="session-badge ${s.status==='restarting'?'restarting':''}">${s.status==='restarting'?'⟳ RESTARTING':'● ACTIVE'}</div>
       </div>
       <div class="session-info">
@@ -185,7 +185,7 @@ async function sendAiMessage(){
 async function fetchAi(msg){
   const tid=addAiMessage('bot','●●●',true);
   try{
-    const res=await fetch('/api/simple-ai',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:msg,prefix:AI_PREFIX,uid:'web_user'})});
+    const res=await fetch('/api/simple-ai',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:`ai ${msg}`,prefix:AI_PREFIX,uid:'web_user'})});
     const data=await res.json();
     updateAiMessage(tid, data.reply||'...');
     if(data.aiUsage) updateAiUsageUI(data.aiUsage);
