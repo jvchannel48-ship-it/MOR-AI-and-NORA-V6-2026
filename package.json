@@ -1,7 +1,7 @@
 {
-  "name": "nora-ai-v10-fbbot",
-  "version": "10.0.0",
-  "description": "NORA AI V10 Facebook Bot Dashboard",
+  "name": "nora-ai-4-8",
+  "version": "4.8.0",
+  "description": "NORA AI 4.8 Facebook bot with image understanding and safety throttling",
   "main": "main.js",
   "scripts": {
     "start": "node main.js"
