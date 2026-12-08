@@ -1,8 +1,8 @@
 const axios = require('axios');
 
 const API_URL = 'https://betadash-api-swordslush-production.up.railway.app/opera';
-const MAX_TEXT = 6000;
-const USER_COOLDOWN_MS = 8000;
+const MAX_TEXT = 1000;
+const USER_COOLDOWN_MS = 15000;
 const lastRequestByUser = new Map();
 
 async function send(api, message, event) {
@@ -63,7 +63,7 @@ module.exports = {
         return send(api, '🤖 NORA AI\nThe AI service returned no answer. Please try again later.', event);
       }
 
-      return send(api, `🤖 NORA AI\n━━━━━━━━━━━━━━━━━━━\n${answer.slice(0, 9000)}`, event);
+      return send(api, `🤖 NORA AI\n━━━━━━━━━━━━━━━━━━━\n${answer.slice(0, 3000)}`, event);
     } catch (err) {
       const status = err.response?.status;
       let message = 'The AI service is temporarily unavailable. Please try again later.';
