@@ -43,16 +43,20 @@ const sessionThreads = new Map(); // sessionId -> Set of threadIDs
 
 // AI usage limit: userID -> { count, date }
 const aiUsage = new Map();
-const AI_DAILY_LIMIT = 10;
-const AI_COOLDOWN_MS = 15000;
+const AI_DAILY_LIMIT = 5;
+const AI_COOLDOWN_MS = 60000;
 const aiLastRequest = new Map();
 const processedMessageIds = new Set();
 const threadAiWindow = new Map();
-const THREAD_AI_LIMIT = 20;
-const THREAD_AI_WINDOW_MS = 60 * 1000;
+const THREAD_AI_LIMIT = 10;
+const THREAD_AI_WINDOW_MS = 10 * 60 * 1000;
+
+function getPhilippinesDateKey() {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Manila', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+}
 
 function checkAiLimit(uid) {
-  const today = new Date().toDateString();
+  const today = getPhilippinesDateKey();
   const rec = aiUsage.get(uid) || { count: 0, date: today };
   if (rec.date !== today) { rec.count = 0; rec.date = today; }
   if (rec.count >= AI_DAILY_LIMIT) return false;
@@ -62,7 +66,7 @@ function checkAiLimit(uid) {
 }
 
 function getAiUsage(uid) {
-  const today = new Date().toDateString();
+  const today = getPhilippinesDateKey();
   const rec = aiUsage.get(uid) || { count: 0, date: today };
   if (rec.date !== today) return 0;
   return rec.count;
@@ -131,6 +135,7 @@ app.post('/api/add-event', (req, res) => {
 });
 
 app.post('/api/simple-ai', (req, res) => {
+  if (process.env.NORA_AI_ENABLED === 'false') return res.status(503).json({ reply: 'NORA AI is temporarily disabled by the administrator.' });
   const { message, prefix, uid } = req.body;
   const p = ''; 
   if (!message) return res.json({ reply: 'Please type a message.' });
@@ -245,6 +250,10 @@ function startBotSession(sessionId, parsedAppState, prefix, adminUID, selectedCo
           if (cmd) {
             // AI limit check in FB chat too
             if (cmdName === 'ai') {
+              if (process.env.NORA_AI_ENABLED === 'false') {
+                log('warn', 'NORA AI is disabled by NORA_AI_ENABLED=false');
+                return;
+              }
               // Per-thread burst guard to prevent accidental group-chat flooding.
               const threadKey = String(event.threadID || 'unknown');
               const threadNow = Date.now();
@@ -272,7 +281,7 @@ function startBotSession(sessionId, parsedAppState, prefix, adminUID, selectedCo
                 for (const [key, time] of aiLastRequest) if (aiNow - time > 3600000) aiLastRequest.delete(key);
               }
               if (!checkAiLimit(event.senderID)) {
-                api.sendMessage(`❌ 𝗔𝗜 𝗟𝗶𝗺𝗶𝘁 𝗥𝗲𝗮𝗰𝗵𝗲𝗱!\n━━━━━━━━━━━━━━━━━━━\n📊 Daily limit: ${AI_DAILY_LIMIT} requests/day\n🕐 Resets at midnight (PHT)\n✨ 𝗡𝗢𝗥𝗔 𝗔𝗜 𝗩𝟰.𝟴`, event.threadID, event.messageID);
+                api.sendMessage(`❌ 𝗔𝗜 𝗟𝗶𝗺𝗶𝘁 𝗥𝗲𝗮𝗰𝗵𝗲𝗱!\n━━━━━━━━━━━━━━━━━━━\n📊 Daily limit: ${AI_DAILY_LIMIT} requests/day\n🕐 Resets at midnight (PHT)\n✨ 𝗡𝗢𝗥𝗔 𝗔𝗜 𝗩𝟰.𝟴`, String(event.threadID));
                 return;
               }
             }
