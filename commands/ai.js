@@ -2,8 +2,6 @@ const axios = require('axios');
 
 const API_URL = 'https://betadash-api-swordslush-production.up.railway.app/opera';
 const MAX_TEXT = 1000;
-const USER_COOLDOWN_MS = 60000;
-const lastRequestByUser = new Map();
 
 async function send(api, message, event) {
   try {
@@ -26,25 +24,9 @@ module.exports = {
 
   async run({ api, event, args }) {
     const { threadID, senderID } = event;
-    const userKey = String(senderID || threadID || 'unknown');
-    const now = Date.now();
-    const last = lastRequestByUser.get(userKey) || 0;
-
-    if (now - last < USER_COOLDOWN_MS) {
-      const wait = Math.ceil((USER_COOLDOWN_MS - (now - last)) / 1000);
-      return send(api, `⏳ Please wait ${wait}s before asking NORA AI again.`, event);
-    }
-
     const question = args.join(' ').trim().slice(0, MAX_TEXT);
     if (!question) {
       return send(api, '🤖 NORA AI\nPlease type your question after the ai command. Example: ai who are you', event);
-    }
-
-    lastRequestByUser.set(userKey, now);
-    if (lastRequestByUser.size > 5000) {
-      for (const [key, time] of lastRequestByUser) {
-        if (now - time > 3600000) lastRequestByUser.delete(key);
-      }
     }
 
     try {
