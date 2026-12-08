@@ -17,10 +17,10 @@ module.exports = {
     if (args[0] && isNaN(args[0])) {
       const cmd = commands.get(args[0].toLowerCase());
       if (!cmd) return api.sendMessage(
-        `𝗡𝗢𝗥𝗔 𝗔𝗜 𝗩𝟭𝟬 ✦ Command Info\n` +
+        `𝗡𝗢𝗥𝗔 𝗔𝗜 𝗩𝟭𝟬 ✦ Command Information\n` +
         `━━━━━━━━━━━━━━━━━━━\n` +
         `❌ Command "${args[0]}" not found.\n` +
-        `💡 Type ${prefix}help to see all commands.`,
+        `💡 Type ${prefix}help to view all commands.`,
         threadID, messageID
       );
       return api.sendMessage(
@@ -46,19 +46,19 @@ module.exports = {
 
     const lines = slice.map((c, i) =>
       `${start + i + 1}. 𝗰𝗺𝗱: ${prefix}${c.config.name}\n` +
-      `    ↳ ${c.config.description || 'No description'}`
+      `    ↳ ${c.config.description || 'No description available'}`
     ).join('\n');
 
     api.sendMessage(
       `🤖 𝗡𝗢𝗥𝗔 𝗔𝗜 𝗩𝟭𝟬 — 𝗖𝗼𝗺𝗺𝗮𝗻𝗱𝘀\n` +
       `━━━━━━━━━━━━━━━━━━━\n` +
-      `📄 𝗣𝗮𝗴𝗲 ${page}/${totalPages} ✦ ${unique.length} total\n` +
+      `📄 𝗣𝗮𝗴𝗲 ${page}/${totalPages} ✦ ${unique.length} commands\n` +
       `━━━━━━━━━━━━━━━━━━━\n\n` +
       `${lines}\n\n` +
       `━━━━━━━━━━━━━━━━━━━\n` +
-      `💡 ${prefix}help [page] — e.g. ${prefix}help ${Math.min(page+1,totalPages)}\n` +
+      `💡 ${prefix}help [page] — example: ${prefix}help ${Math.min(page+1,totalPages)}\n` +
       `💡 ${prefix}help [name] — e.g. ${prefix}help ai\n` +
-      `✨ Powered by Base44 & Nora V10`,
+      `✨ NORA AI — Command Reference`,
       threadID, messageID
     );
   }
