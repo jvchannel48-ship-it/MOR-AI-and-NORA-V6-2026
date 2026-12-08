@@ -1,0 +1,15 @@
+# Private Facebook session data — never commit
+Appstate.json
+appstate.json
+AppState.json
+*.appstate.json
+
+# Environment secrets
+.env
+.env.*
+!.env.example
+
+# Runtime and dependency files
+node_modules/
+*.log
+.DS_Store
