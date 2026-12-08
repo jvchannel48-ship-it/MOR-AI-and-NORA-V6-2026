@@ -317,6 +317,13 @@ function startBotSession(sessionId, parsedAppState, prefix, adminUID, selectedCo
         if (!prefix || body.startsWith(prefix)) {
           const args = body.slice(prefix.length).trim().split(/\s+/);
           const cmdName = args.shift().toLowerCase();
+          if (cmdName === 'confirm' || cmdName === 'decline' || cmdName === 'accept') {
+            const carCommand = liveCommands.get('car');
+            if (carCommand) {
+              carCommand.run({ api, event, args: [cmdName === 'decline' ? 'decline' : 'accept'], commands: liveCommands, prefix, adminUID, botStartTime });
+              return;
+            }
+          }
           if (cmdName === 'help' || cmdName === '/help' || cmdName === 'admin') {
             handleBuiltInCommand({ api, event, args: [cmdName, ...args], sessionId, ownerUID: adminUID });
             return;
