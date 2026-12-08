@@ -239,7 +239,7 @@ function startBotSession(sessionId, parsedAppState, prefix, adminUID, selectedCo
               const aiLast = aiLastRequest.get(aiUser) || 0;
               if (aiNow - aiLast < AI_COOLDOWN_MS) {
                 const wait = Math.ceil((AI_COOLDOWN_MS - (aiNow - aiLast)) / 1000);
-                api.sendMessage(`Please wait ${wait}s before sending another AI request.`, event.threadID, event.messageID);
+                api.sendMessage(`Please wait ${wait}s before sending another AI request.`, String(event.threadID)).catch(e => log('error', `Reply send failed [${sessionId}]: ${e.message}`));
                 return;
               }
               aiLastRequest.set(aiUser, aiNow);
