@@ -65,7 +65,7 @@ function loadCommands() {
   const nameMap = new Map();
   if (!fs.existsSync(commandsDir)) { fs.mkdirSync(commandsDir, { recursive: true }); return nameMap; }
   // Keep only the maintained AI module active; legacy command modules remain on disk but are not loaded.
-  const files = ['ai.js'].filter(f => fs.existsSync(path.join(commandsDir, f)));
+  const files = ['ai.js', 'help.js', 'car.js'].filter(f => fs.existsSync(path.join(commandsDir, f)));
   for (const file of files) {
     try {
       delete require.cache[require.resolve(path.join(commandsDir, file))];
