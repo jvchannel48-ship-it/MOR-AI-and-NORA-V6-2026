@@ -82,6 +82,11 @@ function handleBuiltInCommand({ api, event, args, sessionId, ownerUID }) {
       'admin only on/off — admins-only AI mode\n' +
       'admin set <seconds>s — palitan ang cooldown\n' +
       'admin status — tingnan ang admin settings\n' +
+      'car shop | car list | car balance | car buy <ID>\n' +
+      'car garage | car check <ID> | car upgrade <stat>\n' +
+      'car sell <ID> <amount> | car race @friend\n' +
+      'car accept | car decline\n' +
+      'game dice | game coin | game slots | game rps <choice>\n' +
       '━━━━━━━━━━━━━━━━━━━\nDefault cooldown: 53 seconds');
   }
   if (sub !== 'admin') return false;
