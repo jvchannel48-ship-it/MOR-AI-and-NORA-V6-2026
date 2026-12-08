@@ -32,10 +32,14 @@ function safeError(err) {
   return 'Unable to process this request. Please try again.';
 }
 
-function send(api, message, event) {
-  return new Promise(resolve => {
-    api.sendMessage(message, event.threadID, () => resolve(), event.messageID);
-  });
+async function send(api, message, event) {
+  try {
+    // ws3-fca 3.5.x treats the third argument as replyToMessage, not callback.
+    // Send without reply metadata for a compatible GC/DM delivery path.
+    await api.sendMessage(String(message), String(event.threadID));
+  } catch (err) {
+    console.error('[NORA AI] Messenger send failed:', err?.message || err);
+  }
 }
 
 module.exports = {
