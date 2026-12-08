@@ -6,12 +6,14 @@ const fs = require('fs');
 
 let login;
 try {
-  // Use the stable FCA client directly. ST-FCA performs runtime self-updates
-  // and restarts the process, which can repeatedly interrupt Render requests.
-  login = require('fca-unofficial');
+  // ws3-fca provides the Messenger MQTT listener and reconnect handling.
+  const ws3 = require('ws3-fca');
+  login = typeof ws3 === 'function' ? ws3 : (ws3.login || ws3.default || null);
+  if (typeof login !== 'function') throw new Error('ws3-fca login export is unavailable');
+  console.log('[INFO] FCA client: ws3-fca');
 } catch (e) {
   login = null;
-  console.error('[ERROR] Failed to load fca-unofficial:', e.message);
+  console.error('[ERROR] Failed to load ws3-fca:', e.message);
 }
 
 const {
@@ -216,7 +218,8 @@ function startBotSession(sessionId, parsedAppState, prefix, adminUID, selectedCo
     log('success', `Bot ${isRestart ? 'restarted' : 'online'} [${sessionId}]`);
 
     api.listenMqtt((err, event) => {
-      if (err) { log('error', `Listen [${sessionId}]: ${err.message}`); return; }
+      if (err) { log('error', `Listen [${sessionId}]: ${err?.message || (typeof err === 'string' ? err : JSON.stringify(err)) || 'Unknown MQTT listener error'}`); return; }
+      if (!event || typeof event !== 'object') return;
       updateSession(sessionId, { lastActivity: Date.now() });
 
       // Track active threads for time-check
