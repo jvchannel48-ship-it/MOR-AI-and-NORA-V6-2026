@@ -2,8 +2,18 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 
-const players = new Map();
+const DATA_DIR = path.join(__dirname, '..', 'data');
+const DATA_FILE = path.join(DATA_DIR, 'car-game.json');
+let savedPlayers = {};
+try { savedPlayers = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8')); } catch (_) {}
+const players = new Map(Object.entries(savedPlayers));
 const invitations = new Map();
+function savePlayers() {
+  try {
+    if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
+    fs.writeFileSync(DATA_FILE, JSON.stringify(Object.fromEntries(players), null, 2));
+  } catch (e) { console.error('[NORA GAMES] Could not save player data:', e.message); }
+}
 const cars = [
   { id:'vios', brand:'Toyota', model:'Vios', type:'Sedan', price:680000, speed:62, accel:60, handling:68 },
   { id:'wigo', brand:'Toyota', model:'Wigo', type:'Hatchback', price:520000, speed:55, accel:58, handling:75 },
@@ -39,17 +49,26 @@ const cars = [
 
 function player(uid) {
   const key = String(uid);
-  if (!players.has(key)) players.set(key, { balance: 2000000, garage: [], selected: null, wins: 0, losses: 0 });
+  if (!players.has(key)) { players.set(key, { balance: 2000000, garage: [], selected: null, wins: 0, losses: 0 }); savePlayers(); }
   return players.get(key);
 }
 function money(n) { return '₱' + Math.round(n).toLocaleString('en-PH'); }
 function send(api, event, msg) { return api.sendMessage(String(msg), String(event.threadID)); }
 function getMention(event) {
   const m = event.mentions || event.mentionedUsers || {};
-  if (Array.isArray(m) && m.length) return { uid: String(m[0].id || m[0].userID || ''), tag: m[0].tag || 'friend' };
+  if (Array.isArray(m) && m.length) return { uid: String(m[0].id || m[0].userID || ''), tag: String(m[0].tag || m[0].name || 'friend') };
   const ids = Object.keys(m);
-  if (ids.length) return { uid: String(ids[0]), tag: String(m[ids[0]] || 'friend') };
+  if (ids.length) {
+    const value = m[ids[0]];
+    return { uid: String(value && typeof value === 'object' ? (value.id || value.userID || ids[0]) : ids[0]), tag: String(value && typeof value === 'object' ? (value.tag || value.name || 'friend') : (value || 'friend')) };
+  }
   return null;
+}
+function sendRaceInvite(api, event, target, displayTag) {
+  const tag = String(displayTag || '@friend').startsWith('@') ? String(displayTag || '@friend') : '@' + String(displayTag || 'friend');
+  const body = '🏁 ' + tag + ' — NORA CAR RACING INVITATION!\nYour friend challenges you to a race.\nReply: car accept or car decline\nInvitation expires in 2 minutes.';
+  const mention = { tag: tag, id: String(target), fromIndex: body.indexOf(tag) };
+  return api.sendMessage({ body: body, mentions: [mention] }, String(event.threadID));
 }
 function carById(id) { return cars.find(c => c.id === String(id || '').toLowerCase() || c.model.toLowerCase() === String(id || '').toLowerCase()); }
 function selected(p) { return p.garage.find(c => c.id === p.selected) || p.garage[0] || null; }
@@ -71,7 +90,7 @@ async function sendCarCard(api, event, c, p) {
 function mentionUid(event, args) {
   const m = getMention(event);
   if (m && m.uid) return m.uid;
-  const maybe = String(args[1] || '');
+  const maybe = String(args[0] || '');
   return /^\d{5,}$/.test(maybe) ? maybe : null;
 }
 
@@ -102,6 +121,7 @@ module.exports = {
       p.balance -= c.price;
       p.garage.push({ ...c, level: 0 });
       p.selected = c.id;
+      savePlayers();
       return send(api, event, '✅ Purchased ' + c.brand + ' ' + c.model + '!\nRemaining balance: ' + money(p.balance) + '\nUse car check ' + c.id + ' to view your car.');
     }
 
@@ -131,6 +151,7 @@ module.exports = {
       p.balance -= cost;
       c[stat] = Math.min(100, c[stat] + 5);
       c.level = (c.level || 0) + 1;
+      savePlayers();
       return send(api, event, '🔧 Upgrade complete!\n' + c.brand + ' ' + c.model + '\n' + stats(c) + '\nCost: ' + money(cost) + '\nBalance: ' + money(p.balance));
     }
 
@@ -142,6 +163,7 @@ module.exports = {
       p.garage = p.garage.filter(x => x.id !== c.id);
       if (p.selected === c.id) p.selected = p.garage[0]?.id || null;
       p.balance += amount;
+      savePlayers();
       return send(api, event, '💸 Sold ' + c.brand + ' ' + c.model + ' for ' + money(amount) + '\nNew balance: ' + money(p.balance));
     }
 
@@ -153,7 +175,9 @@ module.exports = {
       if (!selected(other)) return send(api, event, 'Your friend needs to buy a car before accepting.');
       const key = String(event.threadID) + ':' + target;
       invitations.set(key, { from: uid, to: target, threadID: String(event.threadID), createdAt: Date.now() });
-      return send(api, event, '🏁 RACE INVITATION SENT!\nFriend UID: ' + target + '\nThey can reply: car accept or car decline\nInvitation expires in 2 minutes.');
+      const friend = getMention(event);
+      sendRaceInvite(api, event, target, friend && friend.tag);
+      return;
     }
 
     if (sub === 'accept' || sub === 'decline') {
@@ -174,6 +198,7 @@ module.exports = {
       const reward = 25000;
       player(winner).balance += reward;
       if (winner === invite.from) { a.wins++; b.losses++; } else { b.wins++; a.losses++; }
+      savePlayers();
       return send(api, event, '🏎️ RACE FINISHED!\n' + ca.brand + ' ' + ca.model + ' vs ' + cb.brand + ' ' + cb.model + '\n🏆 Winner UID: ' + winner + '\nReward: ' + money(reward) + '\nYour balance: ' + money(p.balance));
     }
 
@@ -189,6 +214,7 @@ module.exports = {
         const result = [0,0,0].map(() => symbols[Math.floor(Math.random() * symbols.length)]);
         const win = result.every(x => x === result[0]);
         if (win) p.balance += 10000;
+        savePlayers();
         return send(api, event, '🎰 ' + result.join(' | ') + (win ? '\nJACKPOT! +₱10,000' : '\nTry again!') + '\nBalance: ' + money(p.balance));
       }
       const choices = ['rock','paper','scissors'];
@@ -198,6 +224,7 @@ module.exports = {
       const result = choice === bot ? 'DRAW' : ((choice === 'rock' && bot === 'scissors') || (choice === 'paper' && bot === 'rock') || (choice === 'scissors' && bot === 'paper')) ? 'YOU WIN' : 'YOU LOSE';
       if (result === 'YOU WIN') p.balance += 5000;
       if (result === 'YOU LOSE') p.balance = Math.max(0, p.balance - 1000);
+      savePlayers();
       return send(api, event, '✊ You: ' + choice + '\n🤖 NORA: ' + bot + '\n' + result + '\nBalance: ' + money(p.balance));
     }
 
