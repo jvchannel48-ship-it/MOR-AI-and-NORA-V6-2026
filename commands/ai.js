@@ -2,7 +2,7 @@ const axios = require('axios');
 
 const API_URL = 'https://betadash-api-swordslush-production.up.railway.app/opera';
 const MAX_TEXT = 1000;
-const USER_COOLDOWN_MS = 15000;
+const USER_COOLDOWN_MS = 60000;
 const lastRequestByUser = new Map();
 
 async function send(api, message, event) {
