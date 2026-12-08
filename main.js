@@ -74,20 +74,26 @@ function handleBuiltInCommand({ api, event, args, sessionId, ownerUID }) {
   const isOwner = actor === String(ownerUID);
   if (sub === 'help' || sub === '/help') {
     return sendText(api, event,
-      '🤖 NORA AI — COMMANDS\n━━━━━━━━━━━━━━━━━━━\n' +
-      'ai <tanong> — magtanong sa NORA AI\n' +
-      'help — tingnan ang commands\n' +
-      'admin add <UID|@tag> — magdagdag ng admin\n' +
-      'admin remove <UID|@tag> — magtanggal ng admin\n' +
-      'admin only on/off — admins-only AI mode\n' +
-      'admin set <seconds>s — palitan ang cooldown\n' +
-      'admin status — tingnan ang admin settings\n' +
-      'car shop | car list | car balance | car buy <ID>\n' +
-      'car garage | car check <ID> | car upgrade <stat>\n' +
-      'car sell <ID> <amount> | car race @friend\n' +
-      'car accept | car decline\n' +
-      'game dice | game coin | game slots | game rps <choice>\n' +
-      '━━━━━━━━━━━━━━━━━━━\nDefault cooldown: 53 seconds');
+      '🤖 NORA AI — COMMANDS & HELP\n━━━━━━━━━━━━━━━━━━━\n' +
+      'ai <question> — Ask NORA AI a question\n' +
+      'help — Show this command list\n' +
+      'admin add <UID|@tag> — Add an administrator\n' +
+      'admin remove <UID|@tag> — Remove an administrator\n' +
+      'admin only on/off — Enable or disable admin-only AI mode\n' +
+      'admin set <seconds>s — Set the AI cooldown\n' +
+      'admin status — View administrator settings\n' +
+      'car shop | car list — Browse available vehicles\n' +
+      'car balance — View your game wallet\n' +
+      'car buy <ID> — Buy a vehicle\n' +
+      'car garage — View vehicles you own\n' +
+      'car check <ID> — View a vehicle preview\n' +
+      'car upgrade <speed|accel|handling> — Upgrade your vehicle\n' +
+      'car sell <ID> <amount> — Sell a vehicle\n' +
+      'car race @friend — Challenge a friend to a race\n' +
+      'car accept | car decline — Respond to a race invitation\n' +
+      'game dice | game coin | game slots | game rps <choice> — Play mini-games\n' +
+      '━━━━━━━━━━━━━━━━━━━\nAI cooldown: 53 seconds by default.\n' +
+      'ACCOUNT SAFETY: If Meta shows an automated-behavior warning, stop the automation, review connected tools and active sessions, change your password, enable two-factor authentication, and use official Meta-approved integrations. Never share your password or session cookies.');
   }
   if (sub !== 'admin') return false;
   if (!isOwner) return sendText(api, event, '⛔ Owner admin lang ang puwedeng magbago ng admin settings.');
