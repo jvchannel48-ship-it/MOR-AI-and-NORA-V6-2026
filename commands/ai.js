@@ -45,7 +45,7 @@ async function send(api, message, event) {
 module.exports = {
   config: {
     name: 'ai',
-    aliases: ['ask', 'nora', 'chat', 'gpt'],
+    aliases: [],
     description: 'NORA AI 4.8 — text chat and image understanding',
     usage: 'ai <question> (attach up to 3 images)',
     category: 'AI',
