@@ -44,8 +44,12 @@ const sessionThreads = new Map(); // sessionId -> Set of threadIDs
 // AI usage limit: userID -> { count, date }
 const aiUsage = new Map();
 const AI_DAILY_LIMIT = 10;
-const AI_COOLDOWN_MS = 8000;
+const AI_COOLDOWN_MS = 15000;
 const aiLastRequest = new Map();
+const processedMessageIds = new Set();
+const threadAiWindow = new Map();
+const THREAD_AI_LIMIT = 20;
+const THREAD_AI_WINDOW_MS = 60 * 1000;
 
 function checkAiLimit(uid) {
   const today = new Date().toDateString();
@@ -135,7 +139,7 @@ app.post('/api/simple-ai', (req, res) => {
   const args = body.slice(p.length).trim().split(/\s+/);
   const cmdName = args.shift().toLowerCase();
   // AI limit check for 'ai' command
-  if (cmdName === 'ai' || cmdName === 'ask' || cmdName === 'nora') {
+  if (cmdName === 'ai') {
     const webUid = uid || 'web_user';
     if (!checkAiLimit(webUid)) {
       return res.json({ reply: `❌ 𝗔𝗜 𝗟𝗶𝗺𝗶𝘁 𝗥𝗲𝗮𝗰𝗵𝗲𝗱!\n━━━━━━━━━━━━━━━━━━━\n📊 Daily limit: ${AI_DAILY_LIMIT} requests/day\n🕐 Resets at midnight (PHT)\n━━━━━━━━━━━━━━━━━━━\n✨ 𝗣𝗼𝘄𝗲𝗿𝗲𝗱 𝗯𝘆 𝗡𝗼𝗿𝗮 𝗩𝟰.𝟴`, aiUsage: { used: AI_DAILY_LIMIT, limit: AI_DAILY_LIMIT } });
@@ -226,6 +230,13 @@ function startBotSession(sessionId, parsedAppState, prefix, adminUID, selectedCo
       if (event.threadID) sessionThreads.get(sessionId)?.add(event.threadID);
 
       if (event.type === 'message' || event.type === 'message_reply') {
+        // Only respond to explicit user-initiated "ai ..." messages. Ignore duplicate MQTT deliveries.
+        if (event.messageID) {
+          const messageKey = String(event.messageID);
+          if (processedMessageIds.has(messageKey)) return;
+          processedMessageIds.add(messageKey);
+          if (processedMessageIds.size > 10000) processedMessageIds.clear();
+        }
         const body = event.body || '';
         if (!prefix || body.startsWith(prefix)) {
           const args = body.slice(prefix.length).trim().split(/\s+/);
@@ -233,7 +244,21 @@ function startBotSession(sessionId, parsedAppState, prefix, adminUID, selectedCo
           const cmd = liveCommands.get(cmdName);
           if (cmd) {
             // AI limit check in FB chat too
-            if (cmdName === 'ai' || cmdName === 'ask' || cmdName === 'nora' || cmdName === 'gpt') {
+            if (cmdName === 'ai') {
+              // Per-thread burst guard to prevent accidental group-chat flooding.
+              const threadKey = String(event.threadID || 'unknown');
+              const threadNow = Date.now();
+              const threadRec = threadAiWindow.get(threadKey) || { count: 0, startedAt: threadNow };
+              if (threadNow - threadRec.startedAt >= THREAD_AI_WINDOW_MS) {
+                threadRec.count = 0;
+                threadRec.startedAt = threadNow;
+              }
+              if (threadRec.count >= THREAD_AI_LIMIT) {
+                log('warn', `NORA AI thread safety limit reached [${threadKey}]`);
+                return;
+              }
+              threadRec.count++;
+              threadAiWindow.set(threadKey, threadRec);
               const aiUser = String(event.senderID || 'unknown');
               const aiNow = Date.now();
               const aiLast = aiLastRequest.get(aiUser) || 0;
