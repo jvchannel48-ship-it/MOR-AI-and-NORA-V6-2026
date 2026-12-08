@@ -176,8 +176,7 @@ module.exports = {
       const key = String(event.threadID) + ':' + target;
       invitations.set(key, { from: uid, to: target, threadID: String(event.threadID), createdAt: Date.now() });
       const friend = getMention(event);
-      sendRaceInvite(api, event, target, friend && friend.tag);
-      return;
+      return sendRaceInvite(api, event, target, friend && friend.tag);
     }
 
     if (sub === 'accept' || sub === 'decline') {
