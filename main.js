@@ -44,8 +44,74 @@ const sessionThreads = new Map(); // sessionId -> Set of threadIDs
 // AI usage limit: userID -> { count, date }
 const aiUsage = new Map();
 const AI_DAILY_LIMIT = 5;
-const AI_COOLDOWN_MS = 60000;
+let aiCooldownMs = 53000;
 const aiLastRequest = new Map();
+const sessionAdminConfig = new Map(); // sessionId -> { admins:Set, adminOnly:boolean }
+
+function getSessionAdminConfig(sessionId, ownerUID) {
+  if (!sessionAdminConfig.has(sessionId)) sessionAdminConfig.set(sessionId, { admins: new Set([String(ownerUID)]), adminOnly: false });
+  return sessionAdminConfig.get(sessionId);
+}
+function isSessionAdmin(config, uid) {
+  return config.admins.has(String(uid || ''));
+}
+function sendText(api, event, message) {
+  return api.sendMessage(String(message), String(event.threadID));
+}
+function getMentionedUID(event) {
+  const mentions = event.mentions || event.mentionedUsers || {};
+  if (Array.isArray(mentions)) {
+    const item = mentions[0];
+    return item?.id || item?.userID || item?.uid || null;
+  }
+  const keys = Object.keys(mentions);
+  return keys.length ? keys[0] : null;
+}
+function handleBuiltInCommand({ api, event, args, sessionId, ownerUID }) {
+  const cfg = getSessionAdminConfig(sessionId, ownerUID);
+  const sub = String(args[0] || '').toLowerCase();
+  const actor = String(event.senderID || '');
+  const isOwner = actor === String(ownerUID);
+  if (sub === 'help' || sub === '/help') {
+    return sendText(api, event,
+      '🤖 NORA AI — COMMANDS\\n━━━━━━━━━━━━━━━━━━━\\n' +
+      'ai <tanong> — magtanong sa NORA AI\\n' +
+      'help — tingnan ang commands\\n' +
+      'admin add <UID|@tag> — magdagdag ng admin\\n' +
+      'admin remove <UID|@tag> — magtanggal ng admin\\n' +
+      'admin only on/off — admins-only AI mode\\n' +
+      'admin set <seconds>s — palitan ang cooldown\\n' +
+      'admin status — tingnan ang admin settings\\n' +
+      '━━━━━━━━━━━━━━━━━━━\\nDefault cooldown: 53 seconds');
+  }
+  if (sub !== 'admin') return false;
+  if (!isOwner) return sendText(api, event, '⛔ Owner admin lang ang puwedeng magbago ng admin settings.');
+  const action = String(args[1] || '').toLowerCase();
+  if (action === 'add' || action === 'remove') {
+    const target = getMentionedUID(event) || String(args[2] || '').replace(/^@/, '');
+    if (!target || !/^\\d+$/.test(target)) return sendText(api, event, `Usage: admin ${action} <Facebook UID o @tag>`);
+    if (target === String(ownerUID)) return sendText(api, event, 'Hindi maaaring alisin o idagdag muli ang owner admin.');
+    if (action === 'add') cfg.admins.add(target); else cfg.admins.delete(target);
+    return sendText(api, event, action === 'add' ? `✅ Admin added: ${target}` : `✅ Admin removed: ${target}`);
+  }
+  if (action === 'only') {
+    const value = String(args[2] || '').toLowerCase();
+    if (!['on','off'].includes(value)) return sendText(api, event, 'Usage: admin only on  |  admin only off');
+    cfg.adminOnly = value === 'on';
+    return sendText(api, event, `✅ Admin-only AI mode: ${cfg.adminOnly ? 'ON' : 'OFF'}`);
+  }
+  if (action === 'set') {
+    const raw = String(args[2] || '').toLowerCase();
+    const seconds = Number(raw.replace(/s$/, ''));
+    if (!Number.isInteger(seconds) || seconds < 5 || seconds > 3600) return sendText(api, event, 'Usage: admin set 45s (minimum 5s, maximum 3600s).');
+    aiCooldownMs = seconds * 1000;
+    return sendText(api, event, `✅ AI cooldown updated to ${seconds} seconds.`);
+  }
+  if (action === 'status') {
+    return sendText(api, event, `⚙️ NORA AI SETTINGS\\nCooldown: ${aiCooldownMs / 1000}s\\nAdmin-only: ${cfg.adminOnly ? 'ON' : 'OFF'}\\nAdmins: ${cfg.admins.size}`);
+  }
+  return sendText(api, event, 'Unknown admin command. Type help to see commands.');
+}
 const processedMessageIds = new Set();
 const threadAiWindow = new Map();
 const THREAD_AI_LIMIT = 10;
@@ -246,10 +312,19 @@ function startBotSession(sessionId, parsedAppState, prefix, adminUID, selectedCo
         if (!prefix || body.startsWith(prefix)) {
           const args = body.slice(prefix.length).trim().split(/\s+/);
           const cmdName = args.shift().toLowerCase();
+          if (cmdName === 'help' || cmdName === '/help' || cmdName === 'admin') {
+            handleBuiltInCommand({ api, event, args: [cmdName, ...args], sessionId, ownerUID: adminUID });
+            return;
+          }
           const cmd = liveCommands.get(cmdName);
           if (cmd) {
             // AI limit check in FB chat too
             if (cmdName === 'ai') {
+              const adminCfg = getSessionAdminConfig(sessionId, adminUID);
+              if (adminCfg.adminOnly && !isSessionAdmin(adminCfg, event.senderID)) {
+                api.sendMessage('⛔ NORA AI is currently for admins only.', String(event.threadID));
+                return;
+              }
               if (process.env.NORA_AI_ENABLED === 'false') {
                 log('warn', 'NORA AI is disabled by NORA_AI_ENABLED=false');
                 return;
@@ -271,8 +346,8 @@ function startBotSession(sessionId, parsedAppState, prefix, adminUID, selectedCo
               const aiUser = String(event.senderID || 'unknown');
               const aiNow = Date.now();
               const aiLast = aiLastRequest.get(aiUser) || 0;
-              if (aiNow - aiLast < AI_COOLDOWN_MS) {
-                const wait = Math.ceil((AI_COOLDOWN_MS - (aiNow - aiLast)) / 1000);
+              if (aiNow - aiLast < aiCooldownMs) {
+                const wait = Math.ceil((aiCooldownMs - (aiNow - aiLast)) / 1000);
                 api.sendMessage(`Please wait ${wait}s before sending another AI request.`, String(event.threadID)).catch(e => log('error', `Reply send failed [${sessionId}]: ${e.message}`));
                 return;
               }
@@ -335,6 +410,7 @@ app.post('/api/stop-bot', (req, res) => {
   if (!sessionId) return res.status(400).json({ error: 'Session ID required.' });
   removeSession(sessionId);
   sessionAppStates.delete(sessionId);
+  sessionAdminConfig.delete(sessionId);
   botApis.delete(sessionId);
   sessionThreads.delete(sessionId);
   io.emit('bot-stopped', { sessionId });
