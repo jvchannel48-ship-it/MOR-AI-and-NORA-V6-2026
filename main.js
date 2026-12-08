@@ -74,22 +74,22 @@ function handleBuiltInCommand({ api, event, args, sessionId, ownerUID }) {
   const isOwner = actor === String(ownerUID);
   if (sub === 'help' || sub === '/help') {
     return sendText(api, event,
-      '🤖 NORA AI — COMMANDS\\n━━━━━━━━━━━━━━━━━━━\\n' +
-      'ai <tanong> — magtanong sa NORA AI\\n' +
-      'help — tingnan ang commands\\n' +
-      'admin add <UID|@tag> — magdagdag ng admin\\n' +
-      'admin remove <UID|@tag> — magtanggal ng admin\\n' +
-      'admin only on/off — admins-only AI mode\\n' +
-      'admin set <seconds>s — palitan ang cooldown\\n' +
-      'admin status — tingnan ang admin settings\\n' +
-      '━━━━━━━━━━━━━━━━━━━\\nDefault cooldown: 53 seconds');
+      '🤖 NORA AI — COMMANDS\n━━━━━━━━━━━━━━━━━━━\n' +
+      'ai <tanong> — magtanong sa NORA AI\n' +
+      'help — tingnan ang commands\n' +
+      'admin add <UID|@tag> — magdagdag ng admin\n' +
+      'admin remove <UID|@tag> — magtanggal ng admin\n' +
+      'admin only on/off — admins-only AI mode\n' +
+      'admin set <seconds>s — palitan ang cooldown\n' +
+      'admin status — tingnan ang admin settings\n' +
+      '━━━━━━━━━━━━━━━━━━━\nDefault cooldown: 53 seconds');
   }
   if (sub !== 'admin') return false;
   if (!isOwner) return sendText(api, event, '⛔ Owner admin lang ang puwedeng magbago ng admin settings.');
   const action = String(args[1] || '').toLowerCase();
   if (action === 'add' || action === 'remove') {
     const target = getMentionedUID(event) || String(args[2] || '').replace(/^@/, '');
-    if (!target || !/^\\d+$/.test(target)) return sendText(api, event, `Usage: admin ${action} <Facebook UID o @tag>`);
+    if (!target || !/^\d+$/.test(target)) return sendText(api, event, `Usage: admin ${action} <Facebook UID o @tag>`);
     if (target === String(ownerUID)) return sendText(api, event, 'Hindi maaaring alisin o idagdag muli ang owner admin.');
     if (action === 'add') cfg.admins.add(target); else cfg.admins.delete(target);
     return sendText(api, event, action === 'add' ? `✅ Admin added: ${target}` : `✅ Admin removed: ${target}`);
@@ -108,7 +108,7 @@ function handleBuiltInCommand({ api, event, args, sessionId, ownerUID }) {
     return sendText(api, event, `✅ AI cooldown updated to ${seconds} seconds.`);
   }
   if (action === 'status') {
-    return sendText(api, event, `⚙️ NORA AI SETTINGS\\nCooldown: ${aiCooldownMs / 1000}s\\nAdmin-only: ${cfg.adminOnly ? 'ON' : 'OFF'}\\nAdmins: ${cfg.admins.size}`);
+    return sendText(api, event, `⚙️ NORA AI SETTINGS\nCooldown: ${aiCooldownMs / 1000}s\nAdmin-only: ${cfg.adminOnly ? 'ON' : 'OFF'}\nAdmins: ${cfg.admins.size}`);
   }
   return sendText(api, event, 'Unknown admin command. Type help to see commands.');
 }
